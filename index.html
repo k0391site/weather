@@ -11,7 +11,7 @@
     <meta name="description"
           content="k0391.ru — актуальная погода, почасовой прогноз и прогноз на 7 дней для городов России и Беларуси.">
 
-    <title>k0391.ru — Погода в России и Беларуси</title>
+    <title>k0391.ru — С Новым годом!</title>
 
     <style>
         :root {
@@ -168,6 +168,37 @@
             margin: auto;
             padding: 24px 20px;
             padding-bottom: 24px;
+        }
+
+        .snow-toggle {
+            padding: 10px 14px;
+            border: 1px solid rgba(255,255,255,.24);
+            border-radius: 999px;
+            background: rgba(255,255,255,.12);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 650;
+            white-space: nowrap;
+            backdrop-filter: blur(12px);
+        }
+
+        .source-panel-bottom {
+            margin-top: 24px;
+        }
+
+        @media (max-width: 520px) {
+            .header {
+                align-items: flex-start;
+                gap: 12px;
+            }
+            .header-buttons {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            .snow-toggle {
+                font-size: 11px;
+                padding: 8px 10px;
+            }
         }
 
         .glass {
@@ -1305,7 +1336,7 @@
 
         <div class="brand">
 
-            <div class="brand-icon">🌤️</div>
+            <div class="brand-icon">❄️</div>
 
             <div>
                 <div class="brand-name">
@@ -1313,13 +1344,21 @@
                 </div>
 
                 <div class="brand-description">
-                    Погода в России и Беларуси
+                    С новым годом!
                 </div>
             </div>
 
         </div>
 
         <div class="header-buttons">
+
+            <button
+                class="snow-toggle"
+                id="snowToggle"
+                type="button"
+                aria-pressed="true">
+                ❄️ Убрать снежинки
+            </button>
 
             <button
                 class="icon-button"
@@ -1342,16 +1381,6 @@
         </div>
 
     </header>
-
-    <div class="source-panel">
-        <label for="weatherSource">🌐 Источник прогноза</label>
-        <select id="weatherSource" aria-label="Выбрать модель прогноза">
-            <option value="best_match">Автоматический (Best Match)</option>
-            <option value="ecmwf_ifs025">ECMWF</option>
-            <option value="gfs_seamless">GFS</option>
-            <option value="icon_seamless">ICON</option>
-        </select>
-    </div>
 
     <!-- Поиск -->
 
@@ -1692,6 +1721,16 @@
         <a class="footer-link" href="https://t.me/k0391_site" target="_blank" rel="noopener noreferrer" aria-label="Telegram">✈️ Telegram</a>
         <a class="footer-link" href="https://www.donationalerts.com/r/kaptoh0391_bonat" target="_blank" rel="noopener noreferrer" aria-label="Поддержать сайт">💛 Донат</a>
     </footer>
+
+    <div class="source-panel source-panel-bottom">
+        <label for="weatherSource">🌐 Источник прогноза</label>
+        <select id="weatherSource" aria-label="Выбрать модель прогноза">
+            <option value="best_match">Автоматический (Best Match)</option>
+            <option value="ecmwf_ifs025">ECMWF</option>
+            <option value="gfs_seamless">GFS</option>
+            <option value="icon_seamless">ICON</option>
+        </select>
+    </div>
 
 </div>
 
@@ -4778,6 +4817,8 @@ function renderAlerts() {
    ПОГОДНАЯ ТЕМА
 ========================================= */
 
+let snowEnabled = true;
+
 function updateTheme() {
     if (!weather) {
         return;
@@ -4844,7 +4885,7 @@ function updateTheme() {
 
     document.body.dataset.theme = theme;
 
-    changeAnimation(animation);
+    changeAnimation(snowEnabled ? "snow" : animation);
 }
 
 /* =========================================
@@ -5136,6 +5177,33 @@ $("refreshButton").addEventListener("click", () => {
 
 // Поддерживаем размер фонового canvas при изменении окна.
 resizeBackground();
+
+// Новогодний снег включён по умолчанию и не зависит от прогноза.
+const snowToggle = $("snowToggle");
+if (snowToggle) {
+    snowToggle.addEventListener("click", () => {
+        snowEnabled = !snowEnabled;
+        snowToggle.textContent = snowEnabled
+            ? "❄️ Убрать снежинки"
+            : "❄️ Добавить снежинки";
+        snowToggle.setAttribute("aria-pressed", String(snowEnabled));
+
+        if (snowEnabled) {
+            changeAnimation("snow");
+        } else if (weather) {
+            const code = weather.current.weather_code;
+            let normalAnimation = "none";
+            if (STORM.includes(code) || RAIN.includes(code) || ICE.includes(code)) {
+                normalAnimation = "rain";
+            } else if (weather.current.is_day === 0 && [0, 1, 2].includes(code)) {
+                normalAnimation = "stars";
+            }
+            changeAnimation(normalAnimation);
+        } else {
+            changeAnimation("none");
+        }
+    });
+}
 window.addEventListener("resize", resizeBackground, {passive: true});
 
 // При возвращении на вкладку проверяем актуальность прогноза.
